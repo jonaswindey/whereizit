@@ -937,6 +937,14 @@ code.serial { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-
 .mission-foot { display: flex; gap: 8px; align-items: center; padding: 0 14px 12px; }
 .mission-foot select { flex: 1; min-width: 0; padding: 9px 12px; }
 .mission.complete { opacity: 0.85; }
+.mission-tree, .mission-group-body { display: grid; gap: 12px; }
+.mission-group > summary { display: flex; align-items: center; gap: 8px; padding: 6px 2px; cursor: pointer; list-style: none; }
+.mission-group > summary::-webkit-details-marker { display: none; }
+.mission-group > summary > svg { color: var(--muted); transition: transform 0.15s; flex: none; }
+.mission-group[open] > summary > svg { transform: rotate(90deg); }
+.mission-group > summary .row-text { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; }
+.mission-group > summary strong { font-family: var(--font-display); font-variation-settings: 'SOFT' 100; font-size: 1.2rem; font-weight: 600; }
+.mission-group-body { padding-left: 12px; margin-left: 8px; border-left: 2px solid var(--line); }
 .done-label { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; color: var(--ok); }
 
 /* ===== Treasure hunt ===== */

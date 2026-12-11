@@ -116,7 +116,7 @@ export default function SetupPage () {
     try {
       for (const level of ['area', 'floor', 'room', 'spot']) {
         for (const n of toCreate.filter(x => x.level === level)) {
-          const rec = await pb.collection('places').create({ name: n.name, parent: n.parent ? ids.get(n.parent) ?? '' : '' })
+          const rec = await pb.collection('places').create({ name: n.name, kind: level, parent: n.parent ? ids.get(n.parent) ?? '' : '' })
           ids.set(n.key, rec.id)
           if (level === 'spot') newSpots.push(rec.id)
           setBusy(b => ({ ...b, done: b.done + 1 }))

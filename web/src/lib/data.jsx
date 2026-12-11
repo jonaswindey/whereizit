@@ -137,29 +137,54 @@ function buildIndex (places, items, tags, lists, extras, drafts = []) {
     return Math.round((item.quantity ?? 0) / (used / days))
   }
 
-  // Cataloguing progress: the storage spots (places without sub-places) inside, and how many are
-  // marked done. A spot with no children counts as itself.
+  // What a place is: its kind when set, otherwise guessed from its shape. No sub-places means a
+  // storage spot; only such spots inside means a room. Anything else stays unclassified.
+  const kindCache = new Map()
+  const kindOf = p => {
+    if (!p) return null
+    if (p.kind) return p.kind
+    if (!kindCache.has(p.id)) {
+      const kids = childrenOf(p.id)
+      kindCache.set(p.id, !kids.length ? 'spot' : kids.every(c => kindOf(c) === 'spot') ? 'room' : null)
+    }
+    return kindCache.get(p.id)
+  }
+  // A spot is the unit of cataloguing progress. Shelves inside a cupboard marked as a spot belong to
+  // that cupboard, so only the outermost spot counts.
+  const isSpot = p => {
+    if (kindOf(p) !== 'spot') return false
+    for (let cur = placeById.get(p.parent), seen = 0; cur && seen < 50; cur = placeById.get(cur.parent), seen++) {
+      if (kindOf(cur) === 'spot') return false
+    }
+    return true
+  }
+
+  // Cataloguing progress: the storage spots inside, and how many are marked done. A spot counts
+  // itself.
   const progress = id => {
     const ids = descendants(id)
     let total = 0
     let done = 0
     for (const pid of ids) {
-      if (childrenOf(pid).length) continue
+      const p = placeById.get(pid)
+      if (!p || !isSpot(p)) continue
       total++
-      if (placeById.get(pid)?.done) done++
+      if (p.done) done++
     }
     return { done, total, pct: total ? Math.round((done / total) * 100) : 0 }
   }
 
-  // Mission-sized rooms: places whose children are all storage spots (a kitchen with its drawers).
-  const missionRooms = places.filter(p => {
-    const kids = childrenOf(p.id)
-    return kids.length > 0 && kids.every(c => !childrenOf(c.id).length)
-  })
+  // Mission-sized rooms: rooms with at least one storage spot inside (a kitchen with its drawers).
+  const missionRooms = places.filter(p => kindOf(p) === 'room' && progress(p.id).total > 0)
+  // The storage spots inside a place, in tree order: what a sweep walks through.
+  const spotsIn = id => [...descendants(id)].map(pid => placeById.get(pid)).filter(p => p && isSpot(p))
 
   return {
     places,
     missionRooms,
+    kindOf,
+    isSpot,
+    spotsIn,
     extras,
     drafts,
     progress,

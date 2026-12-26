@@ -37,7 +37,7 @@ export default function MissionsPage () {
   }
 
   const start = room => {
-    const spot = data.childrenOf(room.id).find(c => !c.done)
+    const spot = data.spotsIn(room.id).find(c => !c.done)
     navigate(spot ? `/sweep/${spot.id}` : `/p/${room.id}`)
   }
 
@@ -130,7 +130,7 @@ function MissionGroup ({ node, data, card }) {
         <Icon name='chevron' size={18} />
         <span className='row-text'>
           <strong>{node.place.name}</strong>
-          <small className='muted'>{t('progress.label', prog)}</small>
+          <small className='muted'>{[node.place.kind && t(`kind.${node.place.kind}`), t('progress.label', prog)].filter(Boolean).join(' · ')}</small>
         </span>
         <ProgressRing pct={prog.pct} color={placeColor(data, node.place)} label={t('progress.label', prog)} size={30} />
       </summary>

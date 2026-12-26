@@ -937,6 +937,7 @@ code.serial { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-
 .mission-foot { display: flex; gap: 8px; align-items: center; padding: 0 14px 12px; }
 .mission-foot select { flex: 1; min-width: 0; padding: 9px 12px; }
 .mission.complete { opacity: 0.85; }
+.kind-picker { display: grid; gap: 6px; }
 .mission-tree, .mission-group-body { display: grid; gap: 12px; }
 .mission-group > summary { display: flex; align-items: center; gap: 8px; padding: 6px 2px; cursor: pointer; list-style: none; }
 .mission-group > summary::-webkit-details-marker { display: none; }

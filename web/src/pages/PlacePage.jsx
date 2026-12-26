@@ -206,9 +206,9 @@ export default function PlacePage () {
 
   const pinned = place.photo ? items.filter(i => i.pin) : []
   const color = placeColor(data, place)
-  const isSpot = subPlaces.length === 0
+  const isSpot = data.isSpot(place)
   const prog = data.progress(id)
-  const nextSpot = [...data.descendants(id)].map(pid => data.placeById.get(pid)).find(p => p && p.id !== id && !data.childrenOf(p.id).length && !p.done)
+  const nextSpot = data.spotsIn(id).find(p => p.id !== id && !p.done)
   const drafts = data.draftsIn(id).length
   const assigneeRec = members.find(m => m.id === place.assignee)
   const assignee = assigneeRec ? displayName(assigneeRec, '?') : null

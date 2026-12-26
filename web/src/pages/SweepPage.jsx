@@ -35,7 +35,7 @@ export default function SweepPage () {
   const color = placeColor(data, place)
   const room = data.path(id).at(-2)
   // Next spot in the same room that isn't done yet, to keep the round going.
-  const siblings = data.childrenOf(place.parent).filter(p => !data.childrenOf(p.id).length)
+  const siblings = place.parent ? data.spotsIn(place.parent) : []
   const next = siblings.find(p => p.id !== id && !p.done)
   const drafts = data.draftsIn(id).length
 

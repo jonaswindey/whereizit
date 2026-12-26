@@ -24,10 +24,7 @@ export default function MissionsPage () {
   }, [])
 
   const all = data.progress(null)
-  const rooms = data.missionRooms
-    .filter(r => !mine || r.assignee === user?.id)
-    .map(r => ({ room: r, prog: data.progress(r.id) }))
-    .sort((a, b) => (a.prog.pct === 100) - (b.prog.pct === 100) || data.pathText(a.room.id).localeCompare(data.pathText(b.room.id)))
+  const tree = missionTree(data, data.missionRooms.filter(r => !mine || r.assignee === user?.id))
 
   const assign = async (room, assignee) => {
     setError(null)
@@ -85,29 +82,84 @@ export default function MissionsPage () {
       )}
       {error && <p className='error'>{error}</p>}
 
-      <ul className='mission-list'>
-        {rooms.map(({ room, prog }) => (
-          <li key={room.id} className={`mission ${prog.pct === 100 ? 'complete' : ''}`} style={{ '--room': placeColor(data, room) }}>
-            <Link to={`/p/${room.id}`} className='mission-main'>
-              <RoomBadge place={room} size={46} />
-              <span className='row-text'>
-                <strong>{room.name}</strong>
-                <small>{[data.placeById.get(room.parent)?.name, t('progress.label', prog)].filter(Boolean).join(' · ')}</small>
-              </span>
-              <ProgressRing pct={prog.pct} color={placeColor(data, room)} label={t('progress.label', prog)} size={40} />
-            </Link>
-            <div className='mission-foot'>
-              <select value={room.assignee || ''} onChange={e => assign(room, e.target.value)} aria-label={t('missions.who')}>
-                <option value=''>{t('missions.nobody')}</option>
-                {members.map(m => <option key={m.id} value={m.id}>{displayName(m, '?')}</option>)}
-              </select>
-              {prog.pct < 100
-                ? <button className='btn primary' onClick={() => start(room)}><Icon name='camera' size={18} />{t('missions.start')}</button>
-                : <span className='done-label'><Icon name='trophy' size={18} />{t('missions.complete')}</span>}
-            </div>
-          </li>
-        ))}
-      </ul>
+      <MissionGroup
+        node={tree} data={data} card={room => (
+          <MissionCard key={room.id} room={room} data={data} members={members} assign={assign} start={start} />
+        )}
+      />
     </div>
+  )
+}
+
+// Group the mission rooms under the places they sit in (house › floor › room), so the list mirrors
+// the place tree. Top levels that hold a single group and no rooms of their own are skipped.
+function missionTree (data, rooms) {
+  const root = { place: null, groups: new Map(), rooms: [] }
+  for (const room of rooms) {
+    let node = root
+    for (const p of data.path(room.id).slice(0, -1)) {
+      if (!node.groups.has(p.id)) node.groups.set(p.id, { place: p, groups: new Map(), rooms: [] })
+      node = node.groups.get(p.id)
+    }
+    node.rooms.push(room)
+  }
+  let top = root
+  while (!top.rooms.length && top.groups.size === 1) top = [...top.groups.values()][0]
+  return { ...top, place: null }
+}
+
+const byName = (a, b) => a.name.localeCompare(b.name)
+
+// One level of the tree: its own rooms (unfinished first), then its sub-groups, each collapsible.
+// Finished groups start collapsed.
+function MissionGroup ({ node, data, card }) {
+  const done = room => data.progress(room.id).pct === 100
+  const rooms = [...node.rooms].sort((a, b) => done(a) - done(b) || byName(a, b))
+  const groups = [...node.groups.values()].sort((a, b) => byName(a.place, b.place))
+  const body = (
+    <>
+      {rooms.length > 0 && <ul className='mission-list'>{rooms.map(card)}</ul>}
+      {groups.map(g => <MissionGroup key={g.place.id} node={g} data={data} card={card} />)}
+    </>
+  )
+  if (!node.place) return <div className='mission-tree'>{body}</div>
+  const prog = data.progress(node.place.id)
+  return (
+    <details className='mission-group' open={prog.pct < 100}>
+      <summary>
+        <Icon name='chevron' size={18} />
+        <span className='row-text'>
+          <strong>{node.place.name}</strong>
+          <small className='muted'>{t('progress.label', prog)}</small>
+        </span>
+        <ProgressRing pct={prog.pct} color={placeColor(data, node.place)} label={t('progress.label', prog)} size={30} />
+      </summary>
+      <div className='mission-group-body'>{body}</div>
+    </details>
+  )
+}
+
+function MissionCard ({ room, data, members, assign, start }) {
+  const prog = data.progress(room.id)
+  return (
+    <li className={`mission ${prog.pct === 100 ? 'complete' : ''}`} style={{ '--room': placeColor(data, room) }}>
+      <Link to={`/p/${room.id}`} className='mission-main'>
+        <RoomBadge place={room} size={46} />
+        <span className='row-text'>
+          <strong>{room.name}</strong>
+          <small>{t('progress.label', prog)}</small>
+        </span>
+        <ProgressRing pct={prog.pct} color={placeColor(data, room)} label={t('progress.label', prog)} size={40} />
+      </Link>
+      <div className='mission-foot'>
+        <select value={room.assignee || ''} onChange={e => assign(room, e.target.value)} aria-label={t('missions.who')}>
+          <option value=''>{t('missions.nobody')}</option>
+          {members.map(m => <option key={m.id} value={m.id}>{displayName(m, '?')}</option>)}
+        </select>
+        {prog.pct < 100
+          ? <button className='btn primary' onClick={() => start(room)}><Icon name='camera' size={18} />{t('missions.start')}</button>
+          : <span className='done-label'><Icon name='trophy' size={18} />{t('missions.complete')}</span>}
+      </div>
+    </li>
   )
 }

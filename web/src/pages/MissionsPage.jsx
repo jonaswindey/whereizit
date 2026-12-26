@@ -8,6 +8,8 @@ import { pb } from '../lib/pb.js'
 import { displayName, useAuthUser } from '../lib/auth.js'
 import { placeColor } from '../lib/rooms.js'
 import { t } from '../lib/i18n.jsx'
+import { showToast } from '../lib/toast.js'
+import { DragMoveProvider, Grip, useDropTarget } from '../components/DragMove.jsx'
 
 // Who does which room. Each room shows how many of its cupboards are done; "Start" opens a sweep
 // at the first cupboard that isn't.
@@ -31,6 +33,18 @@ export default function MissionsPage () {
     try {
       await pb.collection('places').update(room.id, { assignee })
       await data.reload()
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  // Dropped somewhere else in the tree: becomes a child of the place it was dropped on.
+  const move = async (place, parent) => {
+    setError(null)
+    try {
+      await pb.collection('places').update(place.id, { parent })
+      await data.reload()
+      showToast(t('drag.moved', { name: place.name, to: parent ? data.placeById.get(parent)?.name ?? '' : t('drag.top') }))
     } catch (err) {
       setError(err.message)
     }
@@ -82,17 +96,20 @@ export default function MissionsPage () {
       )}
       {error && <p className='error'>{error}</p>}
 
-      <MissionGroup
-        node={tree} data={data} card={room => (
-          <MissionCard key={room.id} room={room} data={data} members={members} assign={assign} start={start} />
-        )}
-      />
+      {data.missionRooms.length > 0 && <p className='muted small'>{t('drag.hint')}</p>}
+      <DragMoveProvider data={data} onMove={move}>
+        <MissionGroup
+          node={tree} data={data} card={room => (
+            <MissionCard key={room.id} room={room} data={data} members={members} assign={assign} start={start} />
+          )}
+        />
+      </DragMoveProvider>
     </div>
   )
 }
 
 // Group the mission rooms under the places they sit in (house › floor › room), so the list mirrors
-// the place tree. Top levels that hold a single group and no rooms of their own are skipped.
+// the place tree, so every level is there to drag things onto.
 function missionTree (data, rooms) {
   const root = { place: null, groups: new Map(), rooms: [] }
   for (const room of rooms) {
@@ -103,9 +120,7 @@ function missionTree (data, rooms) {
     }
     node.rooms.push(room)
   }
-  let top = root
-  while (!top.rooms.length && top.groups.size === 1) top = [...top.groups.values()][0]
-  return { ...top, place: null }
+  return root
 }
 
 const byName = (a, b) => a.name.localeCompare(b.name)
@@ -113,6 +128,7 @@ const byName = (a, b) => a.name.localeCompare(b.name)
 // One level of the tree: its own rooms (unfinished first), then its sub-groups, each collapsible.
 // Finished groups start collapsed.
 function MissionGroup ({ node, data, card }) {
+  const drop = useDropTarget(node.place?.id ?? 'none')
   const done = room => data.progress(room.id).pct === 100
   const rooms = [...node.rooms].sort((a, b) => done(a) - done(b) || byName(a, b))
   const groups = [...node.groups.values()].sort((a, b) => byName(a.place, b.place))
@@ -125,9 +141,10 @@ function MissionGroup ({ node, data, card }) {
   if (!node.place) return <div className='mission-tree'>{body}</div>
   const prog = data.progress(node.place.id)
   return (
-    <details className='mission-group' open={prog.pct < 100}>
+    <details className='mission-group' open={prog.pct < 100} {...drop}>
       <summary>
         <Icon name='chevron' size={18} />
+        <Grip place={node.place} />
         <span className='row-text'>
           <strong>{node.place.name}</strong>
           <small className='muted'>{[node.place.kind && t(`kind.${node.place.kind}`), t('progress.label', prog)].filter(Boolean).join(' · ')}</small>
@@ -141,9 +158,12 @@ function MissionGroup ({ node, data, card }) {
 
 function MissionCard ({ room, data, members, assign, start }) {
   const prog = data.progress(room.id)
+  const drop = useDropTarget(room.id)
+  const inside = [...data.childrenOf(room.id)].sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || byName(a, b))
   return (
-    <li className={`mission ${prog.pct === 100 ? 'complete' : ''}`} style={{ '--room': placeColor(data, room) }}>
+    <li className={`mission ${prog.pct === 100 ? 'complete' : ''}`} style={{ '--room': placeColor(data, room) }} {...drop}>
       <Link to={`/p/${room.id}`} className='mission-main'>
+        <Grip place={room} />
         <RoomBadge place={room} size={46} />
         <span className='row-text'>
           <strong>{room.name}</strong>
@@ -151,6 +171,11 @@ function MissionCard ({ room, data, members, assign, start }) {
         </span>
         <ProgressRing pct={prog.pct} color={placeColor(data, room)} label={t('progress.label', prog)} size={40} />
       </Link>
+      {inside.length > 0 && (
+        <div className='mission-spots'>
+          {inside.map(p => <SpotChip key={p.id} place={p} />)}
+        </div>
+      )}
       <div className='mission-foot'>
         <select value={room.assignee || ''} onChange={e => assign(room, e.target.value)} aria-label={t('missions.who')}>
           <option value=''>{t('missions.nobody')}</option>
@@ -161,5 +186,15 @@ function MissionCard ({ room, data, members, assign, start }) {
           : <span className='done-label'><Icon name='trophy' size={18} />{t('missions.complete')}</span>}
       </div>
     </li>
+  )
+}
+
+function SpotChip ({ place }) {
+  const drop = useDropTarget(place.id)
+  return (
+    <span className={`spot-chip ${place.done ? 'done' : ''}`} {...drop}>
+      <Grip place={place} />
+      <Link to={`/p/${place.id}`}>{place.name}</Link>
+    </span>
   )
 }

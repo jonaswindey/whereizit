@@ -4,6 +4,7 @@ const paths = {
   plus: <path d='M12 5v14M5 12h14' />,
   home: <><path d='M3 10 12 3l9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z' /><path d='M9 22V12h6v10' /></>,
   qr: <><rect x='3' y='3' width='7' height='7' /><rect x='14' y='3' width='7' height='7' /><rect x='3' y='14' width='7' height='7' /><path d='M14 14h3v3h-3zM18 18h3v3h-3z' /></>,
+  grip: <><circle cx='9' cy='6' r='1' /><circle cx='15' cy='6' r='1' /><circle cx='9' cy='12' r='1' /><circle cx='15' cy='12' r='1' /><circle cx='9' cy='18' r='1' /><circle cx='15' cy='18' r='1' /></>,
   move: <><path d='m15 14 5-5-5-5' /><path d='M4 20v-7a4 4 0 0 1 4-4h12' /></>,
   edit: <><path d='M12 20h9' /><path d='M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z' /></>,
   trash: <><path d='M3 6h18' /><path d='M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6' /><path d='M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2' /></>,

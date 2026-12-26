@@ -175,7 +175,8 @@ function buildIndex (places, items, tags, lists, extras, drafts = []) {
   }
 
   // Mission-sized rooms: rooms with at least one storage spot inside (a kitchen with its drawers).
-  const missionRooms = places.filter(p => kindOf(p) === 'room' && progress(p.id).total > 0)
+  const hasLooseSpots = p => childrenOf(p.id).some(isSpot)
+  const missionRooms = places.filter(p => (kindOf(p) === 'room' || ((p.kind === 'floor' || p.kind === 'area') && hasLooseSpots(p))) && progress(p.id).total > 0)
   // The storage spots inside a place, in tree order: what a sweep walks through.
   const spotsIn = id => [...descendants(id)].map(pid => placeById.get(pid)).filter(p => p && isSpot(p))
 
